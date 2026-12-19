@@ -1,6 +1,6 @@
 {
     "name": "napcat-universal",
-    "version": "0.0.1",
+    "version": "5.15.0",
     "private": true,
     "type": "module",
     "dependencies": {

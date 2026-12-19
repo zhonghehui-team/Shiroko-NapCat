@@ -1,6 +1,6 @@
 {
   "name": "napcat-types",
-  "version": "0.0.1",
+  "version": "5.15.0",
   "private": false,
   "type": "module",
   "types": "./dist/napcat-types/index.d.ts",

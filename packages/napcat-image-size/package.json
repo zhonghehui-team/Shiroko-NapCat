@@ -1,6 +1,6 @@
 {
     "name": "napcat-image-size",
-    "version": "0.0.1",
+    "version": "5.15.0",
     "private": true,
     "type": "module",
     "main": "src/index.ts",
