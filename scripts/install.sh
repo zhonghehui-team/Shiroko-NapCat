@@ -386,39 +386,45 @@ find_bundled_qq() {
   [[ -n "$BUNDLED_QQ" ]]
 }
 
+extract_qq_url() {
+  local cfg_file="$1" arch="$2" fmt="$3" key block url
+  if [[ "$arch" == "x64" ]]; then
+    key="x64DownloadUrl"
+  else
+    key="armDownloadUrl"
+  fi
+
+  # 不依赖 python3：从 linuxConfig.js 中提取对应架构/格式的下载地址
+  block="$(grep -oE "\"${key}\"[[:space:]]*:[[:space:]]*\\{[^}]*\\}" "$cfg_file" | head -1 || true)"
+  if [[ -z "$block" ]]; then
+    url="$(grep -oE "\"${key}\"[[:space:]]*:[[:space:]]*\"https://[^\"]+\"" "$cfg_file" | head -1 | sed -E 's/.*"(https:\/\/[^"]+)".*/\1/')"
+    echo "$url"
+    return 0
+  fi
+
+  url="$(echo "$block" | grep -oE "\"${fmt}\"[[:space:]]*:[[:space:]]*\"https://[^\"]+\"" | head -1 | sed -E 's/.*"(https:\/\/[^"]+)".*/\1/')"
+  if [[ -z "$url" ]]; then
+    for fmt_fallback in deb rpm appimage; do
+      url="$(echo "$block" | grep -oE "\"${fmt_fallback}\"[[:space:]]*:[[:space:]]*\"https://[^\"]+\"" | head -1 | sed -E 's/.*"(https:\/\/[^"]+)".*/\1/')"
+      [[ -n "$url" ]] && break
+    done
+  fi
+  echo "$url"
+}
+
 download_latest_qq() {
-  local cfg tmp_cfg fmt url
+  local cfg tmp_cfg fmt url ext
   cfg="https://cdn-go.cn/qq-web/im.qq.com_new/latest/rainbow/linuxConfig.js"
   tmp_cfg="${TMP_DIR}/linuxConfig.js"
   log "获取 Linux QQ 最新版本信息..."
   curl -fsSL "$cfg" -o "$tmp_cfg" || die "获取 QQ 版本信息失败: $cfg"
-  need_cmd python3 || die "自动安装 QQ 需要 python3"
 
   fmt="$QQ_PACKAGE"
   [[ -n "$fmt" ]] || fmt="$(detect_pkg_mgr)"
 
-  url="$(python3 - "$tmp_cfg" "$ARCH_LABEL" "$fmt" <<'PY'
-import json, re, sys
-text = open(sys.argv[1], encoding='utf-8').read()
-m = re.search(r'params\s*=\s*(\{.*?\})\s*;', text, re.S) or re.search(r'(\{.*\})', text, re.S)
-if not m:
-    sys.exit(2)
-obj = json.loads(m.group(1))
-arch = sys.argv[2]
-fmt = sys.argv[3]
-key = 'x64DownloadUrl' if arch == 'x64' else 'armDownloadUrl'
-val = obj.get(key)
-url = ''
-if isinstance(val, str):
-    url = val
-elif isinstance(val, dict):
-    url = val.get(fmt) or val.get('deb') or val.get('rpm') or val.get('appimage') or ''
-print(url)
-PY
-)"
+  url="$(extract_qq_url "$tmp_cfg" "$ARCH_LABEL" "$fmt")"
   [[ -n "$url" ]] || die "未能解析 Linux QQ 下载地址（arch=${ARCH_LABEL}, fmt=${fmt}）"
 
-  local ext
   case "$url" in
     *.deb) ext="deb" ;;
     *.rpm) ext="rpm" ;;
