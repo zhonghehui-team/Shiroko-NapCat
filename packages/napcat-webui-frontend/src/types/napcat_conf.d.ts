@@ -18,5 +18,7 @@ interface NapCatConfig {
   autoTimeSync: boolean;
   sendMessageDelayMs?: number;
   sendMessageRandomDelayMs?: number;
+  sendMessageMinIntervalMs?: number;
+  sendMessageMaxPerMinute?: number;
   bypass?: BypassOptions;
 }

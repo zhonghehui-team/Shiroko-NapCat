@@ -28,6 +28,8 @@ export const NapcatConfigSchema = Type.Object({
   autoTimeSync: Type.Boolean({ default: true }),
   sendMessageDelayMs: Type.Number({ default: 0, minimum: 0, maximum: 60000 }),
   sendMessageRandomDelayMs: Type.Number({ default: 0, minimum: 0, maximum: 60000 }),
+  sendMessageMinIntervalMs: Type.Number({ default: 0, minimum: 0, maximum: 60000 }),
+  sendMessageMaxPerMinute: Type.Number({ default: 0, minimum: 0, maximum: 600 }),
   bypass: Type.Optional(Type.Object({
     hook: Type.Boolean({ default: true }),
     window: Type.Boolean({ default: true }),

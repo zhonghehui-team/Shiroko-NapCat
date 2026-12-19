@@ -94,6 +94,8 @@ jobs:
           set -euo pipefail
           rm -rf "${{ matrix.target.dist_dir }}"
           mv "${{ matrix.target.src_dir }}" "${{ matrix.target.dist_dir }}"
+          cp scripts/install.sh "${{ matrix.target.dist_dir }}/install.sh"
+          chmod +x "${{ matrix.target.dist_dir }}/install.sh"
           cd "${{ matrix.target.dist_dir }}"
           # --omit=dev still resolves dev peer dependencies; remove build tooling first.
           npm pkg delete devDependencies
@@ -137,6 +139,46 @@ jobs:
           if ! git rev-parse "refs/tags/$VERSION" >/dev/null 2>&1; then
             git tag "$VERSION"
           fi
+
+      - name: Bundle latest Linux QQ binaries
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/qq-bundle
+          curl -fsSL "https://cdn-go.cn/qq-web/im.qq.com_new/latest/rainbow/linuxConfig.js" -o /tmp/qq-bundle/linuxConfig.js
+          python3 - <<'PY2'
+          import json, re, os, urllib.request
+          text = open('/tmp/qq-bundle/linuxConfig.js', encoding='utf-8').read()
+          m = re.search(r'params\s*=\s*(\{.*?\})\s*;', text, re.S) or re.search(r'(\{.*\})', text, re.S)
+          obj = json.loads(m.group(1))
+          os.makedirs('/tmp/qq-bundle/out', exist_ok=True)
+          open('/tmp/qq-bundle/out/qq-version.json', 'w', encoding='utf-8').write(json.dumps({
+              'version': obj.get('version'),
+              'updateDate': obj.get('updateDate'),
+          }, ensure_ascii=False, indent=2))
+          urls = []
+          for key in ('x64DownloadUrl', 'armDownloadUrl'):
+              val = obj.get(key)
+              if isinstance(val, dict):
+                  for fmt in ('deb', 'rpm'):
+                      u = val.get(fmt)
+                      if u: urls.append(u)
+              elif isinstance(val, str) and val:
+                  urls.append(val)
+          seen = set()
+          for u in urls:
+              if u in seen: continue
+              seen.add(u)
+              name = u.rsplit('/', 1)[-1]
+              print('download', name)
+              urllib.request.urlretrieve(u, f'/tmp/qq-bundle/out/{name}')
+          PY2
+          for name in Shiroko-NapCat.Framework Shiroko-NapCat.Shell; do
+            if [ -d "artifacts/$name" ]; then
+              mkdir -p "artifacts/$name/qq"
+              cp -a /tmp/qq-bundle/out/. "artifacts/$name/qq/"
+            fi
+          done
+          ls -lh /tmp/qq-bundle/out/
 
       - name: Package zips
         run: |

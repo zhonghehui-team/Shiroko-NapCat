@@ -4,7 +4,7 @@ import { Select, SelectItem } from '@heroui/select';
 import type { Selection } from '@react-types/shared';
 import { useLocalStorage } from '@uidotdev/usehooks';
 import clsx from 'clsx';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import key from '@/const/key';
 import { colorizeLogLevel } from '@/utils/terminal';
@@ -45,23 +45,17 @@ const HistoryLogs: React.FC<HistoryLogsProps> = (props) => {
   const [backgroundImage] = useLocalStorage<string>(key.backgroundImage, '');
   const hasBackground = !!backgroundImage;
 
-  const logToColored = (log: string) => {
-    const logs = log
-      .split('\n')
-      .map((line) => {
-        const colored = colorizeLogLevel(line);
-        return colored;
-      })
-      .filter((log) => {
-        if (logLevel === 'all') {
-          return true;
-        }
-        return logLevel.has(log.level);
-      })
-      .map((log) => log.content)
-      .join('\r\n');
-    return logs;
-  };
+  const parsedLogs = useMemo(() => {
+    if (!logContent) return [];
+    return logContent.split('\n').map((line) => colorizeLogLevel(line));
+  }, [logContent]);
+
+  const filteredLogText = useMemo(() => {
+    const filtered = logLevel === 'all'
+      ? parsedLogs
+      : parsedLogs.filter((log) => logLevel.has(log.level));
+    return filtered.map((log) => log.content).join('\r\n');
+  }, [parsedLogs, logLevel]);
 
   const onDownloadLog = () => {
     if (!logContent) {
@@ -81,9 +75,8 @@ const HistoryLogs: React.FC<HistoryLogsProps> = (props) => {
       return;
     }
     Xterm.current.clear();
-    const _logContent = logToColored(logContent);
-    Xterm.current.write(_logContent + '\r\nnapcat@webui:~$ ');
-  }, [logContent, logLevel]);
+    Xterm.current.write(filteredLogText + '\r\nnapcat@webui:~$ ');
+  }, [logContent, filteredLogText]);
 
   return (
     <>

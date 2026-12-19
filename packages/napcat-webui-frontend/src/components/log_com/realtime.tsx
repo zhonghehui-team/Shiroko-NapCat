@@ -2,7 +2,7 @@ import { Button } from '@heroui/button';
 import type { Selection } from '@react-types/shared';
 import { useLocalStorage } from '@uidotdev/usehooks';
 import clsx from 'clsx';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { IoDownloadOutline } from 'react-icons/io5';
 
@@ -15,25 +15,46 @@ import type { XTermRef } from '../xterm';
 import XTerm from '../xterm';
 import LogLevelSelect from './log_level_select';
 
+const MAX_LOGS = 1000;
+
+const matchesLevel = (level: string, selected: Selection) => {
+  if (selected === 'all') return true;
+  return selected.has(level);
+};
+
+const formatLogs = (logs: Log[], selected: Selection) => {
+  const out: string[] = [];
+  for (const log of logs) {
+    if (matchesLevel(log.level, selected)) {
+      out.push(colorizeLogLevelWithTag(log.message, log.level));
+    }
+  }
+  return out.join('\r\n');
+};
+
 const RealTimeLogs = () => {
   const Xterm = useRef<XTermRef>(null);
+  const dataRef = useRef<Log[]>([]);
+  const logLevelRef = useRef<Selection>(new Set(['info', 'warn', 'error']));
+  const hasVisibleRef = useRef(false);
   const [logLevel, setLogLevel] = useState<Selection>(
     new Set(['info', 'warn', 'error'])
   );
-  const [dataArr, setDataArr] = useState<Log[]>([]);
   const [backgroundImage] = useLocalStorage<string>(key.backgroundImage, '');
   const hasBackground = !!backgroundImage;
 
+  const renderAll = useCallback((selected: Selection) => {
+    const text = formatLogs(dataRef.current, selected);
+    Xterm.current?.clear();
+    hasVisibleRef.current = false;
+    if (text) {
+      Xterm.current?.write(text);
+      hasVisibleRef.current = true;
+    }
+  }, []);
+
   const onDownloadLog = () => {
-    const logContent = dataArr
-      .filter((log) => {
-        if (logLevel === 'all') {
-          return true;
-        }
-        return logLevel.has(log.level);
-      })
-      .map((log) => colorizeLogLevelWithTag(log.message, log.level))
-      .join('\r\n');
+    const logContent = formatLogs(dataRef.current, logLevelRef.current);
     const blob = new Blob([logContent], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -43,55 +64,60 @@ const RealTimeLogs = () => {
     URL.revokeObjectURL(url);
   };
 
-  const writeStream = () => {
-    try {
-      const _data = dataArr
-        .filter((log) => {
-          if (logLevel === 'all') {
-            return true;
-          }
-          return logLevel.has(log.level);
-        })
-        .map((log) => colorizeLogLevelWithTag(log.message, log.level))
-        .join('\r\n');
-      Xterm.current?.clear();
-      Xterm.current?.write(_data);
-    } catch (error) {
-      console.error(error);
-      toast.error('获取实时日志失败');
-    }
+  const onLogLevelChange = (value: Selection) => {
+    setLogLevel(value);
+    logLevelRef.current = value;
+    renderAll(value);
   };
 
   useEffect(() => {
-    writeStream();
-  }, [logLevel, dataArr]);
+    let close: (() => void) | undefined;
+    try {
+      const source = WebUIManager.getRealTimeLogs((data) => {
+        if (!data || data.length === 0) return;
 
-  useEffect(() => {
-    const subscribeLogs = () => {
-      try {
-        const source = WebUIManager.getRealTimeLogs((data) => {
-          setDataArr((prev) => {
-            const newData = [...prev, ...data];
-            if (newData.length > 1000) {
-              newData.splice(0, newData.length - 1000);
-            }
-            return newData;
-          });
-        });
-        return () => {
-          source.close();
-        };
-      } catch (_error) {
-        toast.error('获取实时日志失败');
-      }
-    };
+        const prevLen = dataRef.current.length;
+        dataRef.current.push(...data);
 
-    const close = subscribeLogs();
+        let trimmed = false;
+        if (dataRef.current.length > MAX_LOGS) {
+          dataRef.current.splice(0, dataRef.current.length - MAX_LOGS);
+          trimmed = true;
+        }
+
+        // When we trim the front, the terminal still contains removed lines.
+        // Rebuild once to keep view consistent.
+        if (trimmed) {
+          renderAll(logLevelRef.current);
+          return;
+        }
+
+        const appended: string[] = [];
+        const currentLevel = logLevelRef.current;
+        for (let i = prevLen; i < dataRef.current.length; i++) {
+          const log = dataRef.current[i];
+          if (matchesLevel(log.level, currentLevel)) {
+            appended.push(colorizeLogLevelWithTag(log.message, log.level));
+          }
+        }
+
+        if (appended.length > 0) {
+          const chunk = appended.join('\r\n');
+          Xterm.current?.write((hasVisibleRef.current ? '\r\n' : '') + chunk);
+          hasVisibleRef.current = true;
+        }
+      });
+      close = () => {
+        source.close();
+      };
+    } catch (_error) {
+      toast.error('获取实时日志失败');
+    }
+
     return () => {
-      console.log('close');
       close?.();
     };
-  }, []);
+  }, [renderAll]);
 
   return (
     <>
@@ -103,7 +129,7 @@ const RealTimeLogs = () => {
       >
         <LogLevelSelect
           selectedKeys={logLevel}
-          onSelectionChange={setLogLevel}
+          onSelectionChange={onLogLevelChange}
         />
         <Button
           className='flex-shrink-0'

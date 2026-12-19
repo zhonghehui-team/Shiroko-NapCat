@@ -5,10 +5,51 @@ import { GeneralCallResult } from '@/napcat-core/services/common';
 export class NTQQMsgApi {
   context: InstanceContext;
   core: NapCatCore;
+  private lastSendAt = 0;
+  private sendTimestamps: number[] = [];
 
   constructor (context: InstanceContext, core: NapCatCore) {
     this.context = context;
     this.core = core;
+  }
+
+  private async applySendAntiRiskDelay () {
+    const config = this.core.configLoader.configData;
+    const baseDelay = Math.max(0, Number(config?.sendMessageDelayMs ?? 0));
+    const randomDelay = Math.max(0, Number(config?.sendMessageRandomDelayMs ?? 0));
+    const minInterval = Math.max(0, Number(config?.sendMessageMinIntervalMs ?? 0));
+    const maxPerMinute = Math.max(0, Number(config?.sendMessageMaxPerMinute ?? 0));
+
+    const fixedJitterDelay = baseDelay + (randomDelay > 0 ? Math.floor(Math.random() * (randomDelay + 1)) : 0);
+    if (fixedJitterDelay > 0) {
+      await new Promise((resolve) => setTimeout(resolve, fixedJitterDelay));
+    }
+
+    const now = Date.now();
+
+    if (minInterval > 0 && this.lastSendAt > 0) {
+      const elapsed = now - this.lastSendAt;
+      if (elapsed < minInterval) {
+        await new Promise((resolve) => setTimeout(resolve, minInterval - elapsed));
+      }
+    }
+
+    if (maxPerMinute > 0) {
+      const windowStart = Date.now() - 60_000;
+      this.sendTimestamps = this.sendTimestamps.filter((t) => t > windowStart);
+      if (this.sendTimestamps.length >= maxPerMinute) {
+        const earliest = this.sendTimestamps[0] ?? (Date.now() - 60_000);
+        const waitMs = Math.max(0, earliest + 60_000 - Date.now());
+        if (waitMs > 0) {
+          await new Promise((resolve) => setTimeout(resolve, waitMs));
+        }
+        const newWindowStart = Date.now() - 60_000;
+        this.sendTimestamps = this.sendTimestamps.filter((t) => t > newWindowStart);
+      }
+      this.sendTimestamps.push(Date.now());
+    }
+
+    this.lastSendAt = Date.now();
   }
 
   async clickInlineKeyboardButton (...params: Parameters<NodeIKernelMsgService['clickInlineKeyboardButton']>) {
@@ -250,12 +291,7 @@ export class NTQQMsgApi {
       }
     }
 
-    const baseDelay = Number(this.core.configLoader.configData?.sendMessageDelayMs ?? 0);
-    const randomDelay = Number(this.core.configLoader.configData?.sendMessageRandomDelayMs ?? 0);
-    const delayMs = Math.max(0, baseDelay) + (randomDelay > 0 ? Math.floor(Math.random() * (randomDelay + 1)) : 0);
-    if (delayMs > 0) {
-      await new Promise((resolve) => setTimeout(resolve, delayMs));
-    }
+    await this.applySendAntiRiskDelay();
     const msgId = await this.generateMsgUniqueId(peer.chatType);
     peer.guildId = msgId;
     const [, msgList] = await this.core.eventWrapper.callNormalEventV2(

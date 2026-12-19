@@ -415,7 +415,7 @@ jobs:
           PR_SHA: ${{ inputs.pr_sha }}
           PR_HEAD_REPO: ${{ inputs.pr_head_repo }}
           SOURCE_REPO: ${{ github.repository }}
-          RELEASE_REPO: zhonghehui-team/Shiroko-NapCat-
+          RELEASE_REPO: zhonghehui-team/Shiroko-NapCat
         run: |
           if [ -z "${DISPATCH_PAT}" ]; then
             echo "::warning::PR_RELEASE_PAT secret 未配置，跳过 Docker 测试镜像构建"

@@ -236,7 +236,7 @@ jobs:
 
       - name: Download Shiroko-NapCat.Shell.Windows.OneKey.zip
         run: |
-            curl -L -o Shiroko-NapCat.Shell.Windows.OneKey.zip https://github.com/zhonghehui-team/Shiroko-NapCat-/raw/main/Shiroko-NapCat.Shell.Windows.OneKey.zip
+            curl -L -o Shiroko-NapCat.Shell.Windows.OneKey.zip https://github.com/zhonghehui-team/Shiroko-NapCat/raw/main/Shiroko-NapCat.Shell.Windows.OneKey.zip
 
       - name: Zip Artifacts
         run: |
@@ -306,7 +306,7 @@ jobs:
         run: |
           set -euo pipefail
           VERSION="${{ inputs.version }}"
-          HASH_REPO="zhonghehui-team/Shiroko-NapCat-"
+          HASH_REPO="zhonghehui-team/Shiroko-NapCat"
 
           gh auth setup-git
           gh repo clone "$HASH_REPO" hash-repo

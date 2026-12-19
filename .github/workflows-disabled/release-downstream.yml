@@ -64,7 +64,7 @@ jobs:
       - name: Checkout NapCatDocs
         uses: actions/checkout@v5
         with:
-          repository: zhonghehui-team/Shiroko-NapCat-
+          repository: zhonghehui-team/Shiroko-NapCat
           token: ${{ secrets.NAPCAT_BUILD }}
           path: napcat-docs
 
@@ -97,7 +97,7 @@ jobs:
           curl -X POST \
             -H "Accept: application/vnd.github+json" \
             -H "Authorization: Bearer $GH_TOKEN" \
-            https://api.github.com/repos/zhonghehui-team/Shiroko-NapCat--Docker/actions/workflows/docker-publish.yml/dispatches \
+            https://api.github.com/repos/zhonghehui-team/Shiroko-NapCat-Docker/actions/workflows/docker-publish.yml/dispatches \
             -d "{\"ref\":\"main\",\"inputs\":{\"napcat_version\":\"${NAPCAT_VERSION}\"}}"
 
   framework-docker:
@@ -110,7 +110,7 @@ jobs:
           curl -X POST \
             -H "Accept: application/vnd.github+json" \
             -H "Authorization: Bearer $GH_TOKEN" \
-            https://api.github.com/repos/zhonghehui-team/Shiroko-NapCat-.Docker.Framework/actions/workflows/docker-image.yml/dispatches \
+            https://api.github.com/repos/zhonghehui-team/Shiroko-NapCat.Docker.Framework/actions/workflows/docker-image.yml/dispatches \
             -d '{"ref":"main"}'
 
   appimage:
@@ -126,7 +126,7 @@ jobs:
           curl -X POST \
             -H "Accept: application/vnd.github+json" \
             -H "Authorization: Bearer $GH_TOKEN" \
-            https://api.github.com/repos/zhonghehui-team/Shiroko-NapCat-/actions/workflows/release.yml/dispatches \
+            https://api.github.com/repos/zhonghehui-team/Shiroko-NapCat/actions/workflows/release.yml/dispatches \
             -d "{\"ref\":\"main\",\"inputs\":{\"napcat_version\":\"${NAPCAT_VERSION}\",\"qq_version_x86_64\":\"${{ env.QQ_URL_X86_64 }}\",\"qq_version_arm64\":\"${{ env.QQ_URL_ARM64 }}\"}}"
 
   node-shell:
@@ -142,7 +142,7 @@ jobs:
           curl -X POST \
             -H "Accept: application/vnd.github+json" \
             -H "Authorization: Bearer $GH_TOKEN" \
-            https://api.github.com/repos/zhonghehui-team/Shiroko-NapCat-/actions/workflows/release.yml/dispatches \
+            https://api.github.com/repos/zhonghehui-team/Shiroko-NapCat/actions/workflows/release.yml/dispatches \
             -d "{\"ref\":\"main\",\"inputs\":{\"napcat_version\":\"${NAPCAT_VERSION}\",\"qq_url_amd64\":\"${{ env.QQ_URL_X86_64 }}\",\"qq_url_arm64\":\"${{ env.QQ_URL_ARM64 }}\"}}"
 
       - name: Trigger Shiroko-NapCat NodeLoader docker workflow
@@ -151,5 +151,5 @@ jobs:
           curl -X POST \
             -H "Accept: application/vnd.github+json" \
             -H "Authorization: Bearer $GH_TOKEN" \
-            https://api.github.com/repos/zhonghehui-team/Shiroko-NapCat-/actions/workflows/docker-publish.yml/dispatches \
+            https://api.github.com/repos/zhonghehui-team/Shiroko-NapCat/actions/workflows/docker-publish.yml/dispatches \
             -d "{\"ref\":\"main\",\"inputs\":{\"napcat_version\":\"${NAPCAT_VERSION}\",\"qq_url_amd64\":\"${{ env.QQ_URL_X86_64 }}\",\"qq_url_arm64\":\"${{ env.QQ_URL_ARM64 }}\"}}"

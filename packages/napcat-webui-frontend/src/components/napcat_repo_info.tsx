@@ -38,14 +38,18 @@ function displayData (data: number, loading: boolean, error?: Error) {
   return <ItemCounter number={data} />;
 }
 
+const REPO_API = 'https://api.github.com/repos/zhonghehui-team/Shiroko-NapCat';
+const CACHE_TTL = 5 * 60 * 1000;
+
 export default function NapCatRepoInfo () {
   // repo info
   const {
     data: repoOriData,
     error: repoError,
     loading: repoLoading,
-  } = useRequest(() =>
-    request.get<GirhubRepo>('https://api.github.com/repos/zhonghehui-team/Shiroko-NapCat-')
+  } = useRequest(
+    () => request.get<GirhubRepo>(REPO_API),
+    { cacheKey: 'nc-repo-info', staleTime: CACHE_TTL }
   );
 
   // release info
@@ -53,10 +57,9 @@ export default function NapCatRepoInfo () {
     data: releaseOriData,
     error: releaseError,
     loading: releaseLoading,
-  } = useRequest(() =>
-    request.get<GithubReleaseType[]>(
-      'https://api.github.com/repos/zhonghehui-team/Shiroko-NapCat-/releases'
-    )
+  } = useRequest(
+    () => request.get<GithubReleaseType[]>(`${REPO_API}/releases?per_page=100`),
+    { cacheKey: 'nc-repo-releases', staleTime: CACHE_TTL }
   );
 
   // pr info
@@ -64,10 +67,9 @@ export default function NapCatRepoInfo () {
     data: prData,
     error: prError,
     loading: prLoading,
-  } = useRequest(() =>
-    request.get<GithubPullRequest[]>(
-      'https://api.github.com/repos/zhonghehui-team/Shiroko-NapCat-/pulls'
-    )
+  } = useRequest(
+    () => request.get<GithubPullRequest[]>(`${REPO_API}/pulls?per_page=100&state=open`),
+    { cacheKey: 'nc-repo-prs', staleTime: CACHE_TTL }
   );
 
   // contributors info
@@ -75,10 +77,9 @@ export default function NapCatRepoInfo () {
     data: contributorsData,
     error: contributorsError,
     loading: contributorsLoading,
-  } = useRequest(() =>
-    request.get<GithubContributor[]>(
-      'https://api.github.com/repos/zhonghehui-team/Shiroko-NapCat-/contributors'
-    )
+  } = useRequest(
+    () => request.get<GithubContributor[]>(`${REPO_API}/contributors?per_page=100&anon=1`),
+    { cacheKey: 'nc-repo-contrib', staleTime: CACHE_TTL }
   );
 
   const repoData = repoOriData?.data;
@@ -98,34 +99,34 @@ export default function NapCatRepoInfo () {
       onAction={(key: React.Key) => {
         switch (key) {
           case 'releases':
-            openUrl('https://github.com/zhonghehui-team/Shiroko-NapCat-/releases', true);
+            openUrl('https://github.com/zhonghehui-team/Shiroko-NapCat/releases', true);
             break;
           case 'contributors':
             openUrl(
-              'https://github.com/zhonghehui-team/Shiroko-NapCat-/graphs/contributors',
+              'https://github.com/zhonghehui-team/Shiroko-NapCat/graphs/contributors',
               true
             );
             break;
           case 'license':
             openUrl(
-              'https://github.com/zhonghehui-team/Shiroko-NapCat-/blob/main/LICENSE',
+              'https://github.com/zhonghehui-team/Shiroko-NapCat/blob/main/LICENSE',
               true
             );
             break;
           case 'watchers':
-            openUrl('https://github.com/zhonghehui-team/Shiroko-NapCat-/watchers', true);
+            openUrl('https://github.com/zhonghehui-team/Shiroko-NapCat/watchers', true);
             break;
           case 'star':
-            openUrl('https://github.com/zhonghehui-team/Shiroko-NapCat-/stargazers', true);
+            openUrl('https://github.com/zhonghehui-team/Shiroko-NapCat/stargazers', true);
             break;
           case 'issues':
-            openUrl('https://github.com/zhonghehui-team/Shiroko-NapCat-/issues', true);
+            openUrl('https://github.com/zhonghehui-team/Shiroko-NapCat/issues', true);
             break;
           case 'pull_requests':
-            openUrl('https://github.com/zhonghehui-team/Shiroko-NapCat-/pulls', true);
+            openUrl('https://github.com/zhonghehui-team/Shiroko-NapCat/pulls', true);
             break;
           default:
-            openUrl('https://github.com/zhonghehui-team/Shiroko-NapCat-', true);
+            openUrl('https://github.com/zhonghehui-team/Shiroko-NapCat', true);
         }
       }}
     >

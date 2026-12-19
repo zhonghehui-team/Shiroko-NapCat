@@ -57,29 +57,57 @@ pnpm test
 pnpm lint
 ```
 
-## Linux 一键部署
+## Linux 一键部署（推荐）
 
-在目标 Linux 设备上直接执行：
+一键安装 Shiroko-NapCat（自动从 Release 下载并部署）：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/zhonghehui-team/Shiroko-NapCat-/main/scripts/install.sh -o install.sh
+curl -fsSL https://raw.githubusercontent.com/zhonghehui-team/Shiroko-NapCat/main/scripts/install.sh -o install.sh
 sudo bash install.sh
 ```
 
-常用参数：
+脚本会自动检测本地 QQ：未检测到时，若发布包内带有 `qq/` 内置 QQ 安装包会自动安装；若没有内置包，可加 `--install-qq` 联网下载官方最新版：
+
+```bash
+sudo bash install.sh --install-qq
+```
+
+### 常用参数
 
 ```bash
 # 安装指定版本
-sudo bash install.sh --version v5.0.0-shiroko.1
+sudo bash install.sh --version v5.0.0-shiroko.1 --install-qq
 
 # Framework 模式
 sudo bash install.sh --mode framework
 
 # 自定义安装目录 / 不创建 systemd 服务
 sudo bash install.sh --install-dir /srv/shiroko-napcat --no-service
+
+# 指定 QQ 包格式（deb/rpm/appimage）
+sudo bash install.sh --install-qq --qq-package deb
 ```
 
-脚本会自动下载对应 Release、保留现有 `config/` 与 `logs/`，并生成默认 `config/napcat.json` 与 systemd 服务。
+### 从发布包本地安装（离线/内置 QQ）
+
+下载 [Releases](https://github.com/zhonghehui-team/Shiroko-NapCat/releases) 中的 `NapCat.Shell.zip`，解压后执行包内脚本：
+
+```bash
+unzip NapCat.Shell.zip -d Shiroko-NapCat.Shell
+cd Shiroko-NapCat.Shell
+sudo bash install.sh --local . --install-qq
+```
+
+### 安装流程说明
+
+安装脚本会按以下顺序执行：
+
+1. 检测系统环境（架构、包管理器、依赖命令）
+2. 使用本地发布包/目录（`--local` 或自动检测当前目录）
+3. 部署到安装目录（默认 `/opt/shiroko-napcat`，保留现有 `config/` 与 `logs/`）
+4. 生成默认 `config/napcat.json`（首次安装）与 `run.sh`
+5. 未检测到本地 QQ 时自动安装发布包内置 QQ；若无内置包且指定 `--install-qq`，则下载官方最新版 QQ
+6. 创建 systemd 服务（可用 `--no-service` 跳过）
 
 ## 发布
 

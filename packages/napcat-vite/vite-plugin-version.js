@@ -55,7 +55,7 @@ export default function vitePluginNapcatVersion () {
   const pluginDir = path.resolve(__dirname, 'dist');
   const cacheFile = path.join(pluginDir, '.napcat-version.json');
   const owner = 'zhonghehui-team';
-  const repo = 'Shiroko-NapCat-';
+  const repo = 'Shiroko-NapCat';
   const maxAgeMs = 24 * 60 * 60 * 1000; // cache 1 day
   // CI 构建时可通过环境变量直接指定版本号
   const envVersion = process.env.NAPCAT_VERSION;

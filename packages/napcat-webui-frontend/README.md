@@ -19,7 +19,7 @@
 
 # Related Projects
 
-- [Shiroko-NapCat](https://github.com/zhonghehui-team/Shiroko-NapCat-/)
+- [Shiroko-NapCat](https://github.com/zhonghehui-team/Shiroko-NapCat/)
 - [Karin](https://github.com/KarinJS/Karin/)
 
 # Thanks to

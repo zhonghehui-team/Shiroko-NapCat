@@ -126,7 +126,7 @@ async function main (): Promise<void> {
     '',
     `- **版本**: \`${version}\``,
     `- **提交**: \`${prSha}\``,
-    `- **来源**: [Shiroko-NapCat PR #${prNumber}](https://github.com/zhonghehui-team/Shiroko-NapCat-/pull/${prNumber})`,
+    `- **来源**: [Shiroko-NapCat PR #${prNumber}](https://github.com/zhonghehui-team/Shiroko-NapCat/pull/${prNumber})`,
     '',
     '### 快速安装 (Linux)',
     '',

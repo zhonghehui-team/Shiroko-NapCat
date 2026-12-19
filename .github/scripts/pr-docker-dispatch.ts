@@ -11,7 +11,7 @@
  *   PR_NUMBER      - PR 编号
  *   PR_SHA         - PR HEAD 提交 SHA
  *   PR_HEAD_REPO   - PR 源仓库 (owner/repo)
- *   SOURCE_REPO    - 当前仓库 (默认 zhonghehui-team/Shiroko-NapCat-)
+ *   SOURCE_REPO    - 当前仓库 (默认 zhonghehui-team/Shiroko-NapCat)
  *   RELEASE_REPO   - PR release 仓库 (默认 zhonghehui-team/shiroko-napcat-pr-release)
  *   TARGET_REPO    - Docker 仓库 (默认 zhonghehui-team/shiroko-napcat-docker)
  */
@@ -27,7 +27,7 @@ async function main (): Promise<void> {
   const prNumber = getEnv('PR_NUMBER', true);
   const prSha = getEnv('PR_SHA', true);
   const prHeadRepo = getEnv('PR_HEAD_REPO') || '';
-  const sourceRepo = getEnv('SOURCE_REPO') || 'zhonghehui-team/Shiroko-NapCat-';
+  const sourceRepo = getEnv('SOURCE_REPO') || 'zhonghehui-team/Shiroko-NapCat';
   const releaseRepo = getEnv('RELEASE_REPO') || 'zhonghehui-team/shiroko-napcat-pr-release';
   const targetRepo = getEnv('TARGET_REPO') || 'zhonghehui-team/shiroko-napcat-docker';
 

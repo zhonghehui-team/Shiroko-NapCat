@@ -139,7 +139,7 @@ function normalizeVersion (version: string): string {
 export function resolveOffsetEntry (
   builtinTable: OffsetTable,
   version: string,
-  arch: string,
+  arch: string
 ): { key: string; entry: OffsetEntry | null; supported: string[]; latest: string; source: 'builtin' | 'override' | 'fallback' | 'none'; fallbackFrom?: string; } {
   const normalizedVersion = normalizeVersion(version);
   const key = `${normalizedVersion}-${arch}`;

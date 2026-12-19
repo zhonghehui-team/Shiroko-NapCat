@@ -15,6 +15,8 @@ interface CoreFormData {
   autoTimeSync: boolean;
   sendMessageDelayMs: number;
   sendMessageRandomDelayMs: number;
+  sendMessageMinIntervalMs: number;
+  sendMessageMaxPerMinute: number;
 }
 
 const CoreConfigCard = () => {
@@ -35,6 +37,8 @@ const CoreConfigCard = () => {
       setValue('autoTimeSync', config.autoTimeSync ?? true);
       setValue('sendMessageDelayMs', config.sendMessageDelayMs ?? 0);
       setValue('sendMessageRandomDelayMs', config.sendMessageRandomDelayMs ?? 0);
+      setValue('sendMessageMinIntervalMs', config.sendMessageMinIntervalMs ?? 0);
+      setValue('sendMessageMaxPerMinute', config.sendMessageMaxPerMinute ?? 0);
       if (showTip) toast.success('刷新成功');
     } catch (error) {
       const msg = (error as Error).message;
@@ -134,6 +138,34 @@ const CoreConfigCard = () => {
               type='number'
               label='发送随机延迟 (ms)'
               description='在固定延迟基础上额外随机增加的最大毫秒数'
+              value={String(field.value ?? 0)}
+              onChange={(e) => field.onChange(Number(e.target.value || 0))}
+            />
+          )}
+        />
+        <Controller
+          control={control}
+          name='sendMessageMinIntervalMs'
+          render={({ field }) => (
+            <Input
+              {...field}
+              type='number'
+              label='最小发送间隔 (ms)'
+              description='任意两次发送之间的最小间隔（全局节流），0 为关闭'
+              value={String(field.value ?? 0)}
+              onChange={(e) => field.onChange(Number(e.target.value || 0))}
+            />
+          )}
+        />
+        <Controller
+          control={control}
+          name='sendMessageMaxPerMinute'
+          render={({ field }) => (
+            <Input
+              {...field}
+              type='number'
+              label='每分钟最大发送数'
+              description='滚动 1 分钟窗口内最多发送条数，0 为关闭（用于突发限速）'
               value={String(field.value ?? 0)}
               onChange={(e) => field.onChange(Number(e.target.value || 0))}
             />
