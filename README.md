@@ -66,6 +66,13 @@ curl -fsSL https://raw.githubusercontent.com/zhonghehui-team/Shiroko-NapCat/main
 sudo bash install.sh
 ```
 
+如果 `raw.githubusercontent.com` 无法访问，可使用镜像下载脚本：
+
+```bash
+curl -fsSL https://ghproxy.imciel.com/https://raw.githubusercontent.com/zhonghehui-team/Shiroko-NapCat/main/scripts/install.sh -o install.sh
+sudo bash install.sh
+```
+
 脚本会自动检测本地 QQ：未检测到时，若发布包内带有 `qq/` 内置 QQ 安装包会自动安装；若没有内置包，可加 `--install-qq` 联网下载官方最新版：
 
 ```bash
