@@ -21,8 +21,11 @@ export class QQBasicInfoWrapper {
   constructor (context: { logger: LogWrapper; }) {
     // 基础目录获取
     this.context = context;
-    this.QQMainPath = process.execPath;
-    if (process.platform === 'darwin' && path.basename(this.QQMainPath) === 'QQ Helper') {
+    const envQQPath = process.env['NAPCAT_QQ_PATH'];
+    this.QQMainPath = envQQPath && envQQPath.trim() !== ''
+      ? path.resolve(envQQPath.trim())
+      : process.execPath;
+    if (!envQQPath && process.platform === 'darwin' && path.basename(this.QQMainPath) === 'QQ Helper') {
       // 实用进程特殊处理 实用进程目录和QQ差远了
       this.QQMainPath = path.resolve(path.dirname(this.QQMainPath), '../../../../', 'MacOS', 'QQ');
     }

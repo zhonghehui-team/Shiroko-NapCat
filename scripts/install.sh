@@ -297,6 +297,7 @@ write_launcher() {
 #!/usr/bin/env bash
 set -euo pipefail
 export NAPCAT_QQ_PATH="\${NAPCAT_QQ_PATH:-${QQ_DIR}}"
+export LD_LIBRARY_PATH="\${NAPCAT_QQ_PATH}:\${NAPCAT_QQ_PATH}/resources/app:\${LD_LIBRARY_PATH:-}"
 cd "${INSTALL_DIR}"
 exec node napcat.mjs "\$@"
 RUN
@@ -492,9 +493,36 @@ download_latest_qq() {
   die "下载 QQ 安装包失败（已尝试所有可用地址）"
 }
 
+setup_qq_compat() {
+  # 兼容旧版 QQ 扁平目录结构：补齐 NapCat 期望的 versions 路径
+  local app_dir ver pkg_ver
+  app_dir="${QQ_DIR}/resources/app"
+  [[ -d "$app_dir" ]] || return 0
+
+  pkg_ver=""
+  if [[ -f "${app_dir}/package.json" ]]; then
+    pkg_ver="$(grep -oE '"version"[[:space:]]*:[[:space:]]*"[^"]+"' "${app_dir}/package.json" | head -1 | sed -E 's/.*"([^"]+)".*/\1/' || true)"
+  fi
+
+  if [[ -n "$pkg_ver" && -f "${app_dir}/wrapper.node" ]]; then
+    mkdir -p "${app_dir}/versions/${pkg_ver}"
+    for f in wrapper.node package.json; do
+      if [[ -f "${app_dir}/${f}" && ! -e "${app_dir}/versions/${pkg_ver}/${f}" ]]; then
+        ln -sfn "${app_dir}/${f}" "${app_dir}/versions/${pkg_ver}/${f}"
+      fi
+    done
+  fi
+
+  # 兼容 NapCat 旧版按 process.execPath 推导 QQ 路径的行为
+  if [[ -d "${QQ_DIR}/resources" && ! -e "/usr/bin/resources" ]]; then
+    ln -sfn "${QQ_DIR}/resources" "/usr/bin/resources" 2>/dev/null || true
+  fi
+}
+
 install_qq_if_requested() {
   if [[ -x "${QQ_DIR}/qq" || -d "${QQ_DIR}/resources" ]]; then
     ok "检测到 QQ 已安装（${QQ_DIR}）"
+    setup_qq_compat
     return 0
   fi
 
@@ -506,6 +534,7 @@ install_qq_if_requested() {
     log "安装 Linux QQ..."
     install_qq_package_file "$pkg"
     ok "Linux QQ 安装完成（目录: ${QQ_DIR}）"
+    setup_qq_compat
     return 0
   fi
 
@@ -516,6 +545,7 @@ install_qq_if_requested() {
     log "安装 Linux QQ..."
     install_qq_package_file "$pkg"
     ok "Linux QQ 安装完成（目录: ${QQ_DIR}）"
+    setup_qq_compat
     return 0
   fi
 
