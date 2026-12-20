@@ -413,7 +413,7 @@ extract_qq_url() {
 }
 
 download_latest_qq() {
-  local cfg tmp_cfg fmt url ext
+  local cfg tmp_cfg fmt url ext tried key block
   cfg="https://cdn-go.cn/qq-web/im.qq.com_new/latest/rainbow/linuxConfig.js"
   tmp_cfg="${TMP_DIR}/linuxConfig.js"
   log "获取 Linux QQ 最新版本信息..."
@@ -422,19 +422,55 @@ download_latest_qq() {
   fmt="$QQ_PACKAGE"
   [[ -n "$fmt" ]] || fmt="$(detect_pkg_mgr)"
 
-  url="$(extract_qq_url "$tmp_cfg" "$ARCH_LABEL" "$fmt")"
-  [[ -n "$url" ]] || die "未能解析 Linux QQ 下载地址（arch=${ARCH_LABEL}, fmt=${fmt}）"
+  # 构造候选 URL 列表：首选指定格式，其次同架构其他格式
+  tried=""
+  for try_fmt in "$fmt" deb rpm appimage; do
+    url="$(extract_qq_url "$tmp_cfg" "$ARCH_LABEL" "$try_fmt")"
+    [[ -n "$url" ]] || continue
+    echo " $tried " | grep -q " $url " && continue
+    tried="${tried} ${url}"
 
-  case "$url" in
-    *.deb) ext="deb" ;;
-    *.rpm) ext="rpm" ;;
-    *.AppImage) ext="AppImage" ;;
-    *) ext="$fmt" ;;
-  esac
-  QQ_PKG_PATH="${TMP_DIR}/QQ-install.${ext}"
-  log "下载最新版 Linux QQ: $url"
-  curl -fL --retry 3 --retry-delay 2 -o "$QQ_PKG_PATH" "$url" || die "下载 QQ 安装包失败"
-  ok "QQ 安装包下载完成: $(basename "$QQ_PKG_PATH")"
+    case "$url" in
+      *.deb) ext="deb" ;;
+      *.rpm) ext="rpm" ;;
+      *.AppImage) ext="AppImage" ;;
+      *) ext="$try_fmt" ;;
+    esac
+    QQ_PKG_PATH="${TMP_DIR}/QQ-install.${ext}"
+    log "下载 Linux QQ (${try_fmt}): $url"
+    if curl -fL --retry 2 --retry-delay 2 -o "$QQ_PKG_PATH" "$url"; then
+      ok "QQ 安装包下载完成: $(basename "$QQ_PKG_PATH")"
+      return 0
+    fi
+    warn "下载失败，尝试其他格式/地址..."
+    rm -f "$QQ_PKG_PATH"
+  done
+
+  # 兜底：尝试已知最新版地址（避免 CDN 返回旧配置导致 403）
+  local fallback_urls=""
+  if [[ "$ARCH_LABEL" == "x64" ]]; then
+    fallback_urls="https://qqdl.gtimg.cn/qqfile/QQNTV2/9.9.38/release/1f13231a/QQ_3.2.36_261216_x86_64_01.rpm https://qqdl.gtimg.cn/qqfile/QQNTV2/9.9.38/release/1f13231a/QQ_3.2.36_261216_amd64_01.deb https://qqdl.gtimg.cn/qqfile/QQNTV2/9.9.38/release/1f13231a/QQ_3.2.36_261216_x86_64_01.AppImage"
+  else
+    fallback_urls="https://qqdl.gtimg.cn/qqfile/QQNTV2/9.9.38/release/1f13231a/QQ_3.2.36_261216_aarch64_01.rpm https://qqdl.gtimg.cn/qqfile/QQNTV2/9.9.38/release/1f13231a/QQ_3.2.36_261216_arm64_01.deb https://qqdl.gtimg.cn/qqfile/QQNTV2/9.9.38/release/1f13231a/QQ_3.2.36_261216_arm64_01.AppImage"
+  fi
+  for url in $fallback_urls; do
+    echo " $tried " | grep -q " $url " && continue
+    case "$url" in
+      *.deb) ext="deb" ;;
+      *.rpm) ext="rpm" ;;
+      *.AppImage) ext="AppImage" ;;
+      *) ext="bin" ;;
+    esac
+    QQ_PKG_PATH="${TMP_DIR}/QQ-install.${ext}"
+    log "尝试兜底地址: $url"
+    if curl -fL --retry 2 --retry-delay 2 -o "$QQ_PKG_PATH" "$url"; then
+      ok "QQ 安装包下载完成: $(basename "$QQ_PKG_PATH")"
+      return 0
+    fi
+    rm -f "$QQ_PKG_PATH"
+  done
+
+  die "下载 QQ 安装包失败（已尝试所有可用地址）"
 }
 
 install_qq_if_requested() {
