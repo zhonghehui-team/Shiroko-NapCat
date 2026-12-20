@@ -16,6 +16,7 @@ SERVICE_NAME="shiroko-napcat"
 FORCE="0"
 INSTALL_QQ="0"
 QQ_PACKAGE=""
+QQ_URL=""
 LOCAL_SOURCE=""
 
 RED='\033[0;31m'
@@ -44,6 +45,7 @@ Shiroko-NapCat Linux 部署脚本
   --force                       全量覆盖安装目录（默认保留 config/ 与 logs/）
   --install-qq                  未检测到本地 QQ 且无内置包时，联网下载并安装最新版 QQ
   --qq-package <deb|rpm|appimage> 指定 QQ 包格式（默认自动检测）
+  --qq-url <url>                指定 QQ 安装包下载地址（优先使用）
   --local <zip|dir>             从本地发布包/目录安装（推荐）
   -h, --help                    显示帮助
 
@@ -91,6 +93,7 @@ parse_args() {
       --force) FORCE="1"; shift 1 ;;
       --install-qq) INSTALL_QQ="1"; shift 1 ;;
       --qq-package) QQ_PACKAGE="${2:-}"; shift 2 ;;
+      --qq-url) QQ_URL="${2:-}"; shift 2 ;;
       --local) LOCAL_SOURCE="${2:-}"; shift 2 ;;
       -h|--help) usage; exit 0 ;;
       *) die "未知参数: $1（使用 --help 查看）" ;;
@@ -414,6 +417,22 @@ extract_qq_url() {
 
 download_latest_qq() {
   local cfg tmp_cfg fmt url ext tried key block
+
+  # 用户指定 QQ URL 时直接使用
+  if [[ -n "$QQ_URL" ]]; then
+    case "$QQ_URL" in
+      *.deb) ext="deb" ;;
+      *.rpm) ext="rpm" ;;
+      *.AppImage) ext="AppImage" ;;
+      *) ext="${QQ_PACKAGE:-deb}" ;;
+    esac
+    QQ_PKG_PATH="${TMP_DIR}/QQ-install.${ext}"
+    log "下载 QQ（指定 URL）: $QQ_URL"
+    curl -fL --retry 2 --retry-delay 2 -o "$QQ_PKG_PATH" "$QQ_URL" || die "下载 QQ 安装包失败: $QQ_URL"
+    ok "QQ 安装包下载完成: $(basename "$QQ_PKG_PATH")"
+    return 0
+  fi
+
   cfg="https://cdn-go.cn/qq-web/im.qq.com_new/latest/rainbow/linuxConfig.js"
   tmp_cfg="${TMP_DIR}/linuxConfig.js"
   log "获取 Linux QQ 最新版本信息..."
@@ -490,8 +509,8 @@ install_qq_if_requested() {
     return 0
   fi
 
-  # 没有内置 QQ 时，仅在明确指定 --install-qq 时才联网下载
-  if [[ "$INSTALL_QQ" == "1" ]]; then
+  # 没有内置 QQ 时，仅在明确指定 --install-qq/--qq-url 时才联网下载
+  if [[ "$INSTALL_QQ" == "1" || -n "$QQ_URL" ]]; then
     download_latest_qq
     pkg="$QQ_PKG_PATH"
     log "安装 Linux QQ..."
