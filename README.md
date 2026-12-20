@@ -93,6 +93,9 @@ sudo bash install.sh --install-dir /srv/shiroko-napcat --no-service
 
 # 指定 QQ 包格式（deb/rpm/appimage）
 sudo bash install.sh --install-qq --qq-package deb
+
+# 指定 QQ 安装包 URL（可配合镜像）
+sudo bash install.sh --qq-url "https://ghproxy.imciel.com/https://github.com/zydou/QQ-Linux/releases/download/3.2.28-260429/QQ-3.2.28-260429-amd64.deb"
 ```
 
 ### 从发布包本地安装（离线/内置 QQ）
